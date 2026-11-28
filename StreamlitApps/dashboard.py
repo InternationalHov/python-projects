@@ -94,6 +94,10 @@ cities = {
     "Manchester": (53.4808, -2.2451),
     "Edinburgh": (55.9533, -3.1883)
         }
+highest_rated = max(
+    movies,
+    key=lambda movie: movie.get("rating", 0)
+)
 page = st.sidebar.selectbox(
     "Choose a section",
     [
@@ -109,7 +113,10 @@ if page == "🏠 Home":
     st.write(
         "Welcome to your personal dashboard."
     )
-    col1,col2 = st.columns(2)
+    total_hours = sum(
+            game["hours"] for game in games
+        )
+    col1,col2,col3, col4 = st.columns(4)
     with col1:
         st.metric(
         "Movies Saved",
@@ -120,24 +127,87 @@ if page == "🏠 Home":
         "Games Saved",
         len(games)
     )
+    with col3:
+        st.metric(
+            "Highest Rated Movie",
+            highest_rated["rating"]
+        )
+        st.caption(highest_rated["name"])
+    with col4:
+        st.metric(
+        "Total Gaming Hours",
+        total_hours
+    )
+    temp = get_weather(53.38, -1.47)
+    st.metric(
+        "Sheffield Temperature",
+        f"{temp}°C"
+    )
+    response = requests.get(
+        "https://api.adviceslip.com/advice"
+    )
+    data = response.json()
+    st.subheader("💡 Advice of the Day")
+    st.info(data["slip"]["advice"])
 elif page == "🎬 Movie Database":
     st.header ("🎬 Movie Database")
     movie = st.text_input("Search for a movie")
     if st.button("🔍 Search Movie"):
         data = get_movie_data(movie)
         if data["Response"] == "True":
-            display_movie(data)
+                display_movie(data)
         else:
             st.error("Movie not found.")
     if st.button ("🎲 Random Movie"):
         movie = random.choice(movies)
         data = get_movie_data(movie["name"])
         display_movie(data)
+    with st.expander("➕ Add Movie"):
+        movie_to_add = st.text_input("Movie Name",
+        key="add_movie"
+        )
+        if st.button("Add Movie"):
+            data = get_movie_data(movie_to_add)
+            if data["Response"] == "True":
+                exists = False
+            for movie in movies:
+                if movie["name"].strip().lower() == data["Title"].strip().lower():
+                    exists = True
+                    break
+            if exists:
+                st.warning("Movie already exists.")
+            else:
+                movies.append(
+                    {
+                        "name": data["Title"],
+                        "rating": float(data["imdbRating"])
+                    }
+                )
+                save_movies()
+                st.success(f"{data['Title']} added!"
+            )
+        else:
+                    st.error("Movie not found.")
+    with st.expander("🗑 Delete Movie"):
+            movie_to_delete = st.selectbox(
+            "Choose a Movie",
+            [movie["name"] for movie in movies]
+            key="delete_movie"
+        )
+            if st.button("Delete Movie"):
+                for movie in movies:
+                    if movie["name"] == movie_to_delete:
+                        movies.remove(movie)
+                        save_movies()
+                        st.success(
+                        f"{movie_to_delete} removed."
+                        )
+                        break
     st.write("---")
     st.subheader("⭐ Saved Movies")
     sorted_movies = sorted(
         movies,
-        key=lambda movie: movie["rating"],
+        key=lambda movie: movie.get("rating", 0),
         reverse=True
     )
     for index, movie in enumerate(sorted_movies):
@@ -147,6 +217,12 @@ elif page == "🎬 Movie Database":
         ):
             data = get_movie_data(movie["name"])
             display_movie(data)
+    movie_chart_data = {
+        movie["name"]: movie["rating"]
+        for movie in movies
+    }
+    st.subheader("📊 Movie Ratings")
+    st.bar_chart(movie_chart_data)
 elif page == "🎮 Game Library":
 
     st.header("🎮 Game Library")
@@ -164,11 +240,8 @@ elif page == "🎮 Game Library":
     total_hours = sum(
         game["hours"] for game in games
     )
-
     col1, col2, col3 = st.columns(3)
-
     with col1:
-
         st.metric(
             "Total Hours",
             total_hours
@@ -189,8 +262,14 @@ elif page == "🎮 Game Library":
         )
 
     st.subheader("🎮 Games")
-
     st.table(games)
+    chart_data = {
+        game["name"]: game["hours"]
+        for game in games
+    }
+    st.subheader("📊 Hours Played")
+
+    st.bar_chart(chart_data)
 
     search_game = st.text_input(
         "Search Games"
@@ -207,27 +286,81 @@ elif page == "🎮 Game Library":
                     f"({game['hours']} hours)"
                 )
 
-    st.subheader("➕ Add Game")
+    with st.expander("➕ Add Game"):
 
-    new_game = st.text_input("Game Name")
+        new_game = st.text_input("Game Name")
 
-    hours = st.number_input(
-        "Hours Played",
-        min_value=0
-    )
-
-    if st.button("Add Game"):
-
-        games.append(
-            {
-                "name": new_game,
-                "hours": hours
-            }
+        hours = st.number_input(
+            "Hours Played",
+            min_value=0
         )
 
-        save_games()
+        if st.button("Add Game"):
 
-        st.success(f"{new_game} added!")
+            games.append(
+                {
+                    "name": new_game,
+                    "hours": hours
+                }
+            )
+
+            save_games()
+
+            st.success(f"{new_game} added!")
+
+    with st.expander("🗑 Delete Game"):
+
+        game_to_delete = st.selectbox(
+            "Choose a game",
+            [game["name"] for game in games],
+            key="delete_game"
+        )
+
+        if st.button("Delete Game"):
+
+            for game in games:
+
+                if game["name"] == game_to_delete:
+
+                    games.remove(game)
+
+                    save_games()
+
+                    st.success(
+                        f"{game_to_delete} removed."
+                    )
+
+                    break
+
+    with st.expander("✏️ Edit Hours"):
+
+        game_to_edit = st.selectbox(
+            "Choose a game",
+            [game["name"] for game in games],
+            key="edit_game"
+        )
+
+        new_hours = st.number_input(
+            "Enter new hours played",
+            min_value=0
+        )
+
+        if st.button("Edit Hours"):
+
+            for game in games:
+
+                if game["name"] == game_to_edit:
+
+                    game["hours"] = new_hours
+
+                    save_games()
+
+                    st.success(
+                        f"{game_to_edit} updated to "
+                        f"{new_hours} hours."
+                    )
+
+                    break
 elif page == "🌦 Weather":
     st.header ("🌦 Weather")
     city = st.selectbox(
