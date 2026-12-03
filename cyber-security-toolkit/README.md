@@ -4,6 +4,20 @@ A Streamlit-based Cyber Security Toolkit that provides a collection of security-
 
 This project was built to strengthen Python programming skills while applying practical cybersecurity concepts in a user-friendly web application.
 
+## 📸 Screenshots
+
+### Home Dashboard
+
+![Home Dashboard](assets/home.png)
+
+### Password Generator
+
+![Password Generator](assets/password-generator.png)
+
+### Phishing Detector
+
+![Phishing Detector](assets/phishing-detector.png)
+
 ## 🚀 Features
 
 ### 🔑 Password Strength Checker
