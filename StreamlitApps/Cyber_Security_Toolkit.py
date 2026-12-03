@@ -1,4 +1,7 @@
 import streamlit as st
+import hashlib
+from urllib.parse import urlparse
+import re
 st.set_page_config(
     page_title="Cyber Security Toolkit v1.0",
     page_icon="🔐"
@@ -7,6 +10,11 @@ def display_home():
     st.header("🏠 Home")
     st.write(
         "Welcome to Cyber Security Toolkit v1.0."
+    )
+    security_tools = 5
+    st.metric(
+        "Security Tools",
+        security_tools
     )
 def display_password():
     st.header ("🔑 Password Strength Checker")
@@ -43,7 +51,7 @@ def display_password():
             has_number,
             has_special
         ])
-        st.write("--")
+        st.divider()
         if score <=2:
             st.error("🔴 Weak Password")
         elif score <= 4:
@@ -52,10 +60,247 @@ def display_password():
             st.success("🟢 Strong Password")
 def display_hash():
     st.header ("#️⃣ Hash Generator")
-    st.write("Coming soon...")
+    st.subheader("Text Hashing")
+    text = st.text_area(
+        "Enter text to hash"
+    )
+    if text:
+        st.write("### MD5")
+        st.code(
+            hashlib.md5(
+                text.encode()
+            ).hexdigest()
+                )
+        st.write("### SHA1")
+        st.code(
+                    hashlib.sha1(
+                        text.encode()
+                    ).hexdigest()
+                )
+        st.write("### SHA256")
+        st.code(
+            hashlib.sha256(
+                text.encode()
+            ).hexdigest()
+        )
+        st.write("---")
+        st.subheader ("📂 File Hashing")
+        uploaded_file = st.file_uploader(
+            "Choose a file"
+        )
+        if uploaded_file is not None:
+            st.subheader("File Information")
+            st.write(
+                f"File Name: {uploaded_file.name}"
+            )
+            st.write(
+                f"File Size: {uploaded_file.size} bytes"
+            )
+            file_bytes = uploaded_file.read()
+            md5_hash = hashlib.md5(
+                file_bytes
+            ).hexdigest()
+            sha1_hash = hashlib.sha1(
+                file_bytes
+            ).hexdigest()
+            sha256_hash = hashlib.sha256(
+                file_bytes
+            ).hexdigest()
+            st.write("### MD5")
+            st.code(md5_hash)
+            st.write("### SHA1")
+            st.code(sha1_hash)
+            st.write("### SHA256")
+            st.code(sha256_hash)
 def display_log():
     st.header ("📂 Log Analyzer")
-    st.write("Coming soon...")
+    uploaded_file = st.file_uploader(
+        "Upload log file"
+    )
+    if uploaded_file:
+        log_data = uploaded_file.read().decode(
+            "utf-8"
+        )
+        lines = log_data.splitlines()
+        failed = 0
+        success = 0
+        for line in lines:
+            if "FAILED" in line.upper():
+                failed += 1
+            if "SUCCESS" in line.upper():
+                success += 1
+        st.metric(
+            "Failed Logins",
+            failed
+        )
+        st.metric(
+            "Successful Logins",
+            success
+        )
+        ip_counts = {}
+        for line in lines:
+            parts = line.split()
+            if len(parts) == 0:
+                continue
+            ip = parts[0]
+            if ip in ip_counts:
+                ip_counts[ip] += 1
+            else:
+                ip_counts[ip] = 1
+    if ip_counts:
+        most_active_ip = max(
+            ip_counts,
+            key=ip_counts.get
+        )
+        st.metric(
+            "Most Active IP",
+            most_active_ip
+        )
+def display_url():
+    st.header("🌐 URL Checker")
+    url = st.text_input(
+        "Enter URL"
+    )
+    if url:
+        parsed = urlparse(url)
+        st.subheader("URL Analysis")
+        if parsed.scheme =="https":
+            st.success(
+                "✅ Uses HTTPS"
+            )
+        else:
+            st.warning(
+                "⚠️ Not using HTTPS"
+            )
+        if parsed.netloc:
+            st.success(
+                f"✅ Domain: {parsed.netloc}"
+            )
+        else:
+            st.error(
+               "❌ Invalid URL" 
+            )
+            return
+        if len(url) > 75:
+            st.warning(
+                "⚠️ Unusually long URL"
+            )
+        else:
+            st.success(
+                "✅ URL length looks normal"
+            )
+        if "@" in url:
+            st.warning(
+                "⚠️ Contains @ symbol"
+            )
+        else:
+            st.success(
+                "✅ No @ symbol found"
+            )
+        if parsed.path:
+            st.info(
+                f"Path: {parsed.path}"
+        )
+        suspicious_tlds = (
+            ".xyz",
+            ".top",
+            ".click",
+            ".zip"
+        )
+        if parsed.netloc.endswith(suspicious_tlds):
+            st.warning(
+                "⚠️ Suspicious domain extension"
+            )
+def display_phishing():
+    st.header("📧 Phishing Detector")
+    email_text = st.text_area(
+        "Paste an email or message"
+    )
+    if email_text:
+        score = 0
+        suspicious_words = [
+            "urgent",
+            "immediately",
+            "verify",
+            "password",
+            "account suspended",
+            "click here",
+            "bank",
+            "payment",
+            "login",
+            "limited time"
+        ]
+        st.subheader("Analysis")
+        for word in suspicious_words:
+            if word in email_text.lower():
+                st.warning(
+                    f"⚠️ Suspicious keyword detected: {word}"
+                )
+                score += 1
+        if "http://" in email_text:
+            st.warning(
+                "⚠️ Non-secure HTTP link detected"
+            )
+            score += 1
+        emails = re.findall(
+           r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+           email_text
+        )
+        st.subheader("Sender Analysis")
+        if emails:
+            sender = emails[0]
+            st.write(
+                f"Detected Address: {sender}"
+            )
+            suspicious_domains = [
+                ".xyz",
+                ".top",
+                ".click",
+                ".work",
+                ".zip"
+            ]
+            if any(
+                sender.endswith(domain)
+                for domain in suspicious_domains
+            ):
+                st.warning(
+                    "⚠️ Uncommon email domain detected"
+                )
+                score += 1
+            else:
+                st.success(
+                    "✅ Domain appears normal"
+                )
+            st.subheader("Display-name spoofing")
+            if (
+                "paypal" in sender.lower() and not sender.lower().endswith("@paypal.com")
+            ):
+                st.warning(
+                    "⚠️ Sender claims to be PayPal but domain does not match"
+                )
+                score += 1
+        else:
+            st.warning(
+                "⚠️ No email address detected"
+            )
+            score += 1
+        st.divider()
+        if score == 0:
+            st.success(
+                "✅ Low phishing risk detected"
+            )
+        elif score <= 2:
+            st.warning(
+                "🟡 Medium phishing risk"
+            )
+        else:
+            st.error(
+                "🔴 High phishing risk"
+            )
+        st.metric(
+            "Risk Score",
+            score
+        )
 page = st.sidebar.selectbox(
     "Choose a section",
     [
@@ -63,6 +308,8 @@ page = st.sidebar.selectbox(
     "🔑 Password Strength Checker",
     "#️⃣ Hash Generator",
     "📂 Log Analyzer",
+    "🌐 URL Checker",
+    "📧 Phishing Detector",
     ]
         )    
 if page == "🏠 Home":
@@ -73,3 +320,7 @@ elif page == "#️⃣ Hash Generator":
     display_hash()
 elif page == "📂 Log Analyzer":
     display_log()
+elif page == "🌐 URL Checker":
+    display_url()
+elif page == "📧 Phishing Detector":
+    display_phishing()
