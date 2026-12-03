@@ -2,6 +2,8 @@ import streamlit as st
 import hashlib
 from urllib.parse import urlparse
 import re
+import secrets
+import string
 st.set_page_config(
     page_title="Cyber Security Toolkit v1.0",
     page_icon="🔐"
@@ -11,7 +13,7 @@ def display_home():
     st.write(
         "Welcome to Cyber Security Toolkit v1.0."
     )
-    security_tools = 5
+    security_tools = 6
     st.metric(
         "Security Tools",
         security_tools
@@ -58,6 +60,53 @@ def display_password():
             st.warning("🟡 Medium Password")
         else:
             st.success("🟢 Strong Password")
+def display_generator():
+    st.header ("🔐 Password Generator")
+    length = st.slider(
+        "Password Length",
+        min_value=8,
+        max_value=32,
+        value=16
+    )
+    include_numbers = st.checkbox(
+        "Include Numbers",
+        value=True
+    )
+    include_symbols = st.checkbox(
+        "Include Special Characters",
+        value=True
+    )
+    characters = string.ascii_letters
+    password_chars = [
+        secrets.choice(string.ascii_lowercase),
+        secrets.choice(string.ascii_uppercase)
+    ]
+    if include_numbers:
+        characters += string.digits
+        password_chars.append(
+            secrets.choice(string.digits)
+        )
+    if include_symbols:
+        characters += string.punctuation
+        password_chars.append(
+            secrets.choice(string.punctuation)
+        )
+    while len(password_chars) < length:
+        password_chars.append(
+            secrets.choice(characters)
+        )
+        secrets.SystemRandom().shuffle(
+            password_chars
+        )
+    if st.button("Generate Password"):
+        password = "".join(
+            password_chars
+            )
+        st.success("Password Generated")
+        st.code(password)
+        st.info(
+            f"Length: {len(password)} characters"
+        )
 def display_hash():
     st.header ("#️⃣ Hash Generator")
     st.subheader("Text Hashing")
@@ -147,8 +196,8 @@ def display_log():
                 ip_counts[ip] += 1
             else:
                 ip_counts[ip] = 1
-    if ip_counts:
-        most_active_ip = max(
+        if ip_counts:
+            most_active_ip = max(
             ip_counts,
             key=ip_counts.get
         )
@@ -306,6 +355,7 @@ page = st.sidebar.selectbox(
     [
     "🏠 Home",
     "🔑 Password Strength Checker",
+    "🔐 Password Generator",
     "#️⃣ Hash Generator",
     "📂 Log Analyzer",
     "🌐 URL Checker",
@@ -324,3 +374,5 @@ elif page == "🌐 URL Checker":
     display_url()
 elif page == "📧 Phishing Detector":
     display_phishing()
+elif page == "🔐 Password Generator":
+    display_generator()
